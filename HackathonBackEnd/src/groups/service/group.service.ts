@@ -3,15 +3,31 @@ import { GroupRepository } from '../repository/group.repository';
 import { CreateGroupDto, UpdateGroupDto, AddMemberDto, UpdateMembershipDto } from '../dto/group.dto';
 import { MembershipStatus } from '@prisma/client';
 
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I to avoid confusion
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
 @Injectable()
 export class GroupService {
   constructor(private readonly groupRepository: GroupRepository) {}
 
   async create(dto: CreateGroupDto) {
+    // Generate a unique invite code, retry if collision (extremely rare)
+    let invite_code = generateInviteCode();
+    while (await this.groupRepository.findGroupByInviteCode(invite_code)) {
+      invite_code = generateInviteCode();
+    }
+
     const group = await this.groupRepository.createGroup({
       group_name: dto.group_name,
       group_description: dto.group_description,
       timezone: dto.timezone,
+      invite_code,
       creator: { connect: { user_id: dto.group_created_by } },
     });
 
@@ -32,6 +48,12 @@ export class GroupService {
 
   async findByUser(userId: string) {
     return this.groupRepository.findGroupsByUser(userId);
+  }
+
+  async findByInviteCode(code: string) {
+    const group = await this.groupRepository.findGroupByInviteCode(code.toUpperCase());
+    if (!group) throw new NotFoundException(`No group found with invite code ${code}`);
+    return group;
   }
 
   async update(groupId: string, dto: UpdateGroupDto) {

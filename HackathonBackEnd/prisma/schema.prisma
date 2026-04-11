@@ -68,6 +68,7 @@ model Group {
   timezone          String   @default("UTC")
   group_created_at  DateTime @default(now())
   group_created_by  String
+  invite_code       String   @unique
 
   creator     User               @relation("GroupCreator", fields: [group_created_by], references: [user_id])
   memberships Group_Membership[]

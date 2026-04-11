@@ -17,6 +17,11 @@ export class GroupController {
     return this.groupService.findAll();
   }
 
+  @Get('join/:code')
+  findByInviteCode(@Param('code') code: string) {
+    return this.groupService.findByInviteCode(code);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.groupService.findById(id);

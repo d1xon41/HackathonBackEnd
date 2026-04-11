@@ -21,6 +21,10 @@ export class GroupRepository {
     return this.prisma.group.findMany({ orderBy: { group_created_at: 'desc' } });
   }
 
+  async findGroupByInviteCode(code: string): Promise<Group | null> {
+    return this.prisma.group.findUnique({ where: { invite_code: code } });
+  }
+
   async findGroupsByUser(userId: string): Promise<Group[]> {
     return this.prisma.group.findMany({
       where: {
