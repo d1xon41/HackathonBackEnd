@@ -1,0 +1,182 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum UserRole {
+  parent
+  student
+}
+
+enum MembershipStatus {
+  active
+  pending
+  left
+}
+
+enum AssignmentStatus {
+  pending
+  in_progress
+  completed
+  overdue
+}
+
+enum RecurrenceType {
+  none
+  daily
+  weekly
+  monthly
+}
+
+model User {
+  user_id              String   @id @default(uuid())
+  user_fname           String
+  user_lname           String
+  user_username        String   @unique
+  user_role            UserRole
+  user_created_at      DateTime @default(now())
+  user_email           String   @unique
+  user_password        String
+  user_current_streak  Int      @default(0)
+  longest_streak       Int      @default(0)
+  user_experience      Int      @default(0)
+  user_points          Int      @default(0)
+
+  memberships          Group_Membership[]
+  created_groups       Group[]            @relation("GroupCreator")
+  created_chores       chore[]            @relation("ChoreCreator")
+  assigned_chores      Chore_Assignment[] @relation("AssignedTo")
+  completions          Completions[]      @relation("PerformedBy")
+  approvals            Completions[]      @relation("ApprovedBy")
+  expenses_created     Expense[]
+  redemptions          Redemption[]
+}
+
+model Group {
+  group_id          String   @id @default(uuid())
+  group_name        String
+  group_description String?
+  timezone          String   @default("UTC")
+  group_created_at  DateTime @default(now())
+  group_created_by  String
+
+  creator     User               @relation("GroupCreator", fields: [group_created_by], references: [user_id])
+  memberships Group_Membership[]
+  expenses    Expense[]
+  rewards     Rewards[]
+}
+
+model Group_Membership {
+  group_membership_id        String           @id @default(uuid())
+  user_id                    String
+  group_id                   String
+  group_membership_joined_at DateTime         @default(now())
+  group_membership_status    MembershipStatus @default(active)
+  group_membership_invited_by String?
+
+  user  User  @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  group Group @relation(fields: [group_id], references: [group_id], onDelete: Cascade)
+
+  @@unique([user_id, group_id])
+}
+
+model chore {
+  chore_id              String         @id @default(uuid())
+  chore_created_by      String
+  chore_name            String
+  chore_description     String?
+  chore_category        String?
+  chore_recurrence_type RecurrenceType @default(none)
+  chore_created_at      DateTime       @default(now())
+
+  creator     User               @relation("ChoreCreator", fields: [chore_created_by], references: [user_id])
+  tasks       Task[]
+  assignments Chore_Assignment[]
+  completions Completions[]
+}
+
+model Task {
+  task_id          String   @id @default(uuid())
+  chore_id         String
+  task_name        String
+  task_description String?
+  task_priority    String?
+  task_points      Int      @default(0)
+  task_created_at  DateTime @default(now())
+  task_is_optional Boolean  @default(false)
+  task_image       String?
+
+  chore chore @relation(fields: [chore_id], references: [chore_id], onDelete: Cascade)
+}
+
+model Chore_Assignment {
+  chore_assignment_id         String           @id @default(uuid())
+  chore_id                    String
+  user_id                     String
+  chore_recurrence_type       RecurrenceType   @default(none)
+  chore_assignment_start_date DateTime
+  chore_assignment_end_date   DateTime?
+  chore_assignment_due_date   DateTime
+  chore_assignment_status     AssignmentStatus @default(pending)
+
+  chore chore @relation(fields: [chore_id], references: [chore_id], onDelete: Cascade)
+  user  User  @relation("AssignedTo", fields: [user_id], references: [user_id], onDelete: Cascade)
+}
+
+model Completions {
+  completion_id       String   @id @default(uuid())
+  chore_id            String
+  user_id             String
+  approved_id         String?
+  completed_at        DateTime @default(now())
+  completion_verified Boolean  @default(false)
+
+  chore    chore @relation(fields: [chore_id], references: [chore_id], onDelete: Cascade)
+  user     User  @relation("PerformedBy", fields: [user_id], references: [user_id])
+  approver User? @relation("ApprovedBy", fields: [approved_id], references: [user_id])
+}
+
+model Expense {
+  expense_id          String   @id @default(uuid())
+  group_id            String
+  expense_title       String
+  expense_description String?
+  expense_amount      Decimal  @db.Decimal(10, 2)
+  expense_date        DateTime
+  expense_category    String?
+  expense_receipt     String?
+  expense_created_by  String
+  expense_created_at  DateTime @default(now())
+
+  group   Group @relation(fields: [group_id], references: [group_id], onDelete: Cascade)
+  creator User  @relation(fields: [expense_created_by], references: [user_id])
+}
+
+model Rewards {
+  reward_id    String @id @default(uuid())
+  group_id     String
+  reward_title String
+  cost         Int
+
+  group       Group        @relation(fields: [group_id], references: [group_id], onDelete: Cascade)
+  redemptions Redemption[]
+}
+
+model Redemption {
+  redemption_id String   @id @default(uuid())
+  reward_id     String
+  user_id       String
+  redeemed      DateTime @default(now())
+
+  reward Rewards @relation(fields: [reward_id], references: [reward_id], onDelete: Cascade)
+  user   User    @relation(fields: [user_id], references: [user_id])
+}
