@@ -8,6 +8,6 @@
     "experimentalDecorators": true,
     "outDir": "./dist",
     "sourceMap": true,
-    "types": ["jest", "node"]
+    "types": ["node"]
   }
 }

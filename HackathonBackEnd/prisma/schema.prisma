@@ -39,13 +39,13 @@ enum RecurrenceType {
 
 model User {
   user_id              String   @id @default(uuid())
+  firebase_uid         String   @unique
   user_fname           String
   user_lname           String
   user_username        String   @unique
   user_role            UserRole
   user_created_at      DateTime @default(now())
   user_email           String   @unique
-  user_password        String
   user_current_streak  Int      @default(0)
   longest_streak       Int      @default(0)
   user_experience      Int      @default(0)
